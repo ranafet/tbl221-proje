@@ -21,7 +21,8 @@ help:
 	  'make package      Build both DEB and RPM packages' \
 	  'make container-build  Build the OCI test image' \
 	  'make container-test   Build and run the OCI test image' \
-	  'make clean        Remove generated artifacts'
+	  'make clean        Remove generated artifacts' \
+	  'make install      Install the package'
 
 build:
 	$(PYTHON) -m compileall -q tbl221-record tbl221-graphui packaging/debian/build.py packaging/container/gui_smoke.py
@@ -65,3 +66,10 @@ clean:
 	find tbl221-record tbl221-graphui packaging -type f -name '*.py[co]' -delete
 	rm -rf tbl221-record/build tbl221-graphui/build
 	rm -rf tbl221-record/*.egg-info tbl221-graphui/*.egg-info
+
+install:
+	# install systemd service. stop execution on non-systemd systems
+
+
+uninstall:
+	$(PYTHON) -m pip uninstall tbl221-monitor
