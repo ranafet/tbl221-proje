@@ -9,6 +9,8 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+from PySide6.QtGui import QGuiApplication
+
 try:
     from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
     from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen
@@ -235,19 +237,40 @@ class Dashboard(QMainWindow):
         layout.addWidget(self.alert_table)
 
     def _apply_style(self) -> None:
-        self.setStyleSheet("""
-            QMainWindow, QWidget { background: #0f1117; color: #e5e7eb; }
+        THEMES = {
+            "dark": dict(
+                bg="#0f1117", fg="#e5e7eb", muted="#9ca3af",
+                card="#171b24", border="#2b3240",
+                btn="#252b38", btn_border="#3b4558", btn_hover="#30394a",
+                alt="#1d2330", grid="#303746", header="#252b38",
+            ),
+            # saf beyaz yok, her şey kırık beyaz / krem tonlarında
+            "light": dict(
+                bg="#E8E4D8", fg="#1E1E1E", muted="#5B5B55",
+                card="#F0EDE3", border="#C9C4B4",
+                btn="#DAD5C5", btn_border="#B8B2A0", btn_hover="#CFC9B7",
+                alt="#E3DFD2", grid="#CFC9B7", header="#DAD5C5",
+            ),
+        }
+
+        STYLE = Template("""
+            QMainWindow, QWidget { background: $bg; color: $fg; }
             #pageTitle { font-size: 24px; font-weight: 700; }
             #sectionTitle { font-size: 16px; font-weight: 700; margin-top: 8px; }
-            #status, #metricDetail { color: #9ca3af; }
-            #metricCard { background: #171b24; border: 1px solid #2b3240; border-radius: 8px; }
-            #metricTitle { color: #9ca3af; font-size: 12px; }
+            #status, #metricDetail { color: $muted; }
+            #metricCard { background: $card; border: 1px solid $border; border-radius: 8px; }
+            #metricTitle { color: $muted; font-size: 12px; }
             #metricValue { font-size: 25px; font-weight: 700; }
-            QPushButton, QSpinBox { background: #252b38; border: 1px solid #3b4558; border-radius: 5px; padding: 6px; }
-            QPushButton:hover { background: #30394a; }
-            QTableWidget { background: #171b24; alternate-background-color: #1d2330; gridline-color: #303746; }
-            QHeaderView::section { background: #252b38; padding: 5px; border: 0; }
+            QPushButton, QSpinBox { background: $btn; border: 1px solid $btn_border; border-radius: 5px; padding: 6px; }
+            QPushButton:hover { background: $btn_hover; }
+            QTableWidget { background: $card; alternate-background-color: $alt; gridline-color: $grid; }
+            QHeaderView::section { background: $header; padding: 5px; border: 0; }
         """)
+
+        brightness = "light" if QGuiApplication.styleHints().colorScheme() == Qt.ColorScheme.Light else "dark"
+        self.setStyleSheet(STYLE.substitute(bg="white" if brightness == "light" else "black", fg="black" if brightness == "light" else "white"))
+
+
 
     def refresh(self) -> None:
         rows = self.store.readings(self.limit.value())
