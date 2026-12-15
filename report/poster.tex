@@ -1,0 +1,273 @@
+\documentclass[25pt, a0paper, portrait]{tikzposter}
+
+% Türkçe dil ve temel paketler
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[turkish]{babel}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{colortbl}
+\usepackage{graphicx}
+\usepackage{enumitem}
+
+% Grafik ve Diyagramlar için TikZ & PGFPlots
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc, shadows}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% Renk Tanımlamaları (Kocaeli Üniversitesi Kurumsal Yeşil & Lacivert Paleti)
+\definecolor{kougreen}{HTML}{0A6635}
+\definecolor{kounavy}{HTML}{0B2545}
+\definecolor{kougold}{HTML}{C5A059}
+\definecolor{koulight}{HTML}{F5F9F6}
+\definecolor{alertred}{HTML}{C0392B}
+\definecolor{graphblue}{HTML}{1F77B4}
+\definecolor{graphpurple}{HTML}{8E44AD}
+\definecolor{graphgreen}{HTML}{27AE60}
+
+% Poster Stil ve Tema Ayarları
+\usetheme{Default}
+\colorlet{backgroundcolor}{white}
+\colorlet{titlebgcolor}{white}
+\colorlet{titlefgcolor}{kounavy}
+\colorlet{blocktitlebgcolor}{kougreen}
+\colorlet{blocktitlefgcolor}{white}
+\colorlet{blockbodybgcolor}{koulight}
+\colorlet{blockbodyfgcolor}{black}
+
+% Başlık Bilgileri
+\title{\parbox{\linewidth}{\centering \huge \bfseries LİNUX SİSTEM KAYNAKLARININ İZLENMESİ \\ VE GRAFİKSEL RAPORLANMASI \\[0.3em]
+\Large TBL217 Dönem Projesi • Akademik Araştırma Posteri}}
+
+\author{
+  \textbf{Öğrenciler:} Yiğit Cemal Öztürk (No: 251307091) \texttt{251307091@kocaeli.edu.tr} \quad | \quad
+  Murat Karatekin (No: 261307070) \texttt{261307070@kocaeli.edu.tr} \\[0.2em]
+  \textbf{Danışman:} Prof. Dr. Serdar SOLAK \quad | \quad \texttt{serdar.solak@kocaeli.edu.tr}
+}
+
+\institute{Kocaeli Üniversitesi, Teknoloji Fakültesi, Bilişim Sistemleri Mühendisliği Bölümü, Kocaeli, Türkiye}
+
+% Başlığa Logo Ekleme (Sol Üst Köşe)
+\titlegraphic{
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[anchor=north west, xshift=2cm, yshift=-1.5cm] at (current page.north west) {
+      % Not: "kou_logo.png" dosyasını projenize eklemeyi unutmayın
+      \includegraphics[width=9cm]{kou_logo.png}
+    };
+  \end{tikzpicture}
+}
+
+\begin{document}
+
+\maketitle[width=0.96\textwidth, titletotopspace=1.5cm, titlegraphictotitle=1cm]
+
+\begin{columns}
+
+    % ==================== 1. SÜTUN ====================
+    \column{0.33}
+
+    \block{1. PROJE ÖZETİ}{
+        \fontsize{18}{22}\selectfont
+        Bu çalışmada Linux işletim sistemlerinde süreç, işlemci, bellek, takas ve disk kullanımını periyodik olarak izleyen iki bileşenli bir uygulama geliştirilmiştir.
+        \vspace{0.5em}
+
+        Bağımlılıksız Python kayıt servisi (\texttt{TBL217-record}), \texttt{/proc/stat} sayaç farklarından CPU kullanımını, \texttt{/proc/meminfo} üzerinden bellek verilerini ve \texttt{/proc} dizininden süreç sayısını toplayarak SQLite WAL veritabanına kaydeder.
+        \vspace{0.5em}
+
+        Yapılandırılabilir eşikler (CPU/Bellek \%85, Disk \%90) aşıldığında kalıcı uyarı üretilir; PySide6 arayüzü (\texttt{TBL217-graphui}) zaman serisi grafikleri ve CSV dışa aktarımı sunar.
+    }
+
+    \block{2. AMAÇ VE PROBLEM TANIMI}{
+        \fontsize{18}{22}\selectfont
+        \begin{itemize}[leftmargin=*, itemsep=0.4em]
+            \item \texttt{top, ps, free, df} ve \texttt{du} gibi anlık komutların yalnızca çalıştırıldığı anı göstermesi ve oturum kapandığında veri kaybı yaşanması problemini çözmek.
+            \item Grafik oturumundan bağımsız çalışan \texttt{systemd} kayıt servisi ile zaman damgalı verileri kesintisiz toplamak.
+            \item \textbf{SQLite WAL} modu ile servis veri yazarken arayüzün kilitlenmeden salt okunur veri okumasını sağlamak.
+            \item Eşik aşımlarında kalıcı uyarı üretmek ve toplanan ölçümleri CSV formatında dışa aktarmak.
+        \end{itemize}
+    }
+
+    \block{3. SİSTEM MİMARİSİ VE ÖLÇÜM YÖNTEMİ}{
+        \fontsize{17}{21}\selectfont
+        \centering
+        \begin{tikzpicture}[
+            node distance=1.3cm,
+            box/.style={draw=kounavy, fill=white, rounded corners=6pt, linewidth=1.5pt, text width=7.2cm, align=center, font=\bfseries\fontsize{13}{16}\selectfont, inner sep=8pt, drop shadow},
+            db/.style={draw=kougreen, fill=white, rounded corners=6pt, linewidth=1.5pt, text width=4.5cm, align=center, font=\bfseries\fontsize{12}{15}\selectfont, inner sep=6pt, drop shadow},
+            arrow/.style={-Latex, linewidth=2pt, draw=kounavy}
+        ]
+            \node[box] (proc) {Linux /proc ve Dosya Sistemi};
+            \node[box, below=of proc] (rec) {\texttt{TBL217-record}\\(Python 3.11+ Kayıt Servisi)};
+            \node[db, below left=1.2cm and -0.8cm of rec] (db) {SQLite WAL\\(readings \& alerts)};
+            \node[db, below right=1.2cm and -0.8cm of rec] (sysd) {\texttt{systemd journal}};
+            \node[box, below=1.4cm of $(db.south)!0.5!(sysd.south)$] (gui) {\texttt{TBL217-graphui}\\(PySide6 Salt Okunur Arayüz)};
+
+            \draw[arrow] (proc) -- node[right, font=\fontsize{11}{13}\selectfont] {(okuma)} (rec);
+            \draw[arrow] (rec) -- (db);
+            \draw[arrow] (rec) -- (sysd);
+            \draw[arrow] (db) -- node[right, font=\fontsize{11}{13}\selectfont] {(salt okunur)} (gui);
+        \end{tikzpicture}
+        \vspace{0.8em}
+
+        \begin{itemize}[leftmargin=*, itemsep=0.3em]
+            \item \textbf{CPU Hesabı (\texttt{/proc/stat}):} \\
+            $U_{\text{CPU}} = 100 \times \left(1 - \frac{\Delta T_{\text{idle}}}{\Delta T_{\text{total}}}\right)$
+            \item \textbf{Bellek \& Disk:} \texttt{/proc/meminfo} (\texttt{MemAvailable}) ve \texttt{shutil.disk\_usage()}
+            \item \textbf{Süreç \& Yük:} \texttt{/proc/[PID]} (R, S, D, Z) ve \texttt{os.getloadavg()}
+            \item \textbf{Güvenlik:} TOML yapılandırma, \texttt{time.monotonic()}, \texttt{NoNewPrivileges} ve \texttt{ProtectSystem=strict}.
+        \end{itemize}
+    }
+
+
+    % ==================== 2. SÜTUN ====================
+    \column{0.34}
+
+    \block{4. RUTİN KULLANIM GRAFİĞİ VE ANALİZİ}{
+        \fontsize{17}{21}\selectfont
+        \centering
+        \textbf{Şekil 1: Rutin Sistem Kaynak Kullanım Grafiği (Normal Operasyon)}
+        \vspace{0.4em}
+
+        \begin{tikzpicture}
+            \begin{axis}[
+                width=24cm, height=13cm,
+                xmin=0, xmax=24,
+                ymin=0, ymax=100,
+                xlabel={Zaman (Saat)},
+                ylabel={Kullanım (\%)},
+                xtick={0, 4, 8, 12, 16, 20, 24},
+                xticklabels={00:00, 04:00, 08:00, 12:00, 16:00, 20:00, 24:00},
+                ytick={0, 20, 40, 60, 80, 100},
+                grid=both,
+                legend style={at={(0.5,-0.22)}, anchor=north, legend columns=4, font=\fontsize{12}{14}\selectfont},
+                linewidth=1.5pt
+            ]
+                % Disk %77.5 (Mor)
+                \addplot[color=graphpurple, linewidth=2.5pt] coordinates {(0,77.5) (6,77.5) (12,77.8) (18,77.5) (24,77.5)};
+                \addlegendentry{Disk (\%77,5)}
+
+                % Bellek %38-39.8 (Mavi)
+                \addplot[color=graphblue, linewidth=2.5pt] coordinates {
+                    (0,38) (4,38.5) (8,39) (12,39.8) (16,39.2) (20,38.5) (24,38.2)
+                };
+                \addlegendentry{Bellek (\%38–\%39,8)}
+
+                % CPU %1.2-14.2 (Yeşil)
+                \addplot[color=graphgreen, linewidth=2.5pt] coordinates {
+                    (0,2) (2,12.5) (4,4.2) (6,8.5) (8,11.2) (10,3.8) (12,14.2) (14,6.5) (16,8.0) (18,12.1) (20,5.4) (22,9.8) (24,3.5)
+                };
+                \addlegendentry{CPU (\%1,2–\%14,2)}
+
+                % Eşik Değeri %85 (Kırmızı Kesikli)
+                \addplot[color=alertred, dashed, linewidth=2pt] coordinates {(0,85) (24,85)};
+                \addlegendentry{Eşik Değeri (\%85)}
+            \end{axis}
+        \end{tikzpicture}
+        \vspace{1.5em}
+
+        \fontsize{16}{19}\selectfont
+        \textbf{Açıklama:} Normal kullanımda arayüzde CPU \%1,2, Bellek \%39,8, Disk \%77,5, Load 0,90 ve 416 süreç; SQLite readings kayıtlarında CPU \%10,6–\%14,2 ve $\sim$435 aktif süreç ile kararlı seyir gözlenmiştir.
+    }
+
+    \block{5. AŞIRI YÜK GRAFİĞİ VE UYARI YÖNETİMİ}{
+        \fontsize{17}{21}\selectfont
+        \centering
+        \textbf{Şekil 2: Aşırı Yük ve Eşik Aşımı Grafiği (Stres Testi)}
+        \vspace{0.4em}
+
+        \begin{tikzpicture}
+            \begin{axis}[
+                width=24cm, height=13cm,
+                xmin=12, xmax=18,
+                ymin=0, ymax=100,
+                xlabel={Zaman (Saat)},
+                ylabel={Kullanım (\%)},
+                xtick={12, 13, 14, 15, 16, 17, 18},
+                xticklabels={12:00, 13:00, 14:00, 15:00, 16:00, 17:00, 18:00},
+                ytick={0, 20, 40, 60, 80, 100},
+                grid=both,
+                legend style={at={(0.5,-0.22)}, anchor=north, legend columns=4, font=\fontsize{12}{14}\selectfont},
+                linewidth=1.5pt
+            ]
+                % Bellek (Mavi) - Spike at 15:30 -> 16:30
+                \addplot[color=graphblue, linewidth=2.5pt] coordinates {
+                    (12,39) (13,42) (14,48) (15,82) (15.5,89.5) (16,95.5) (17,90) (18,45)
+                };
+                \addlegendentry{Bellek (\%)}
+
+                % CPU (Kırmızı/Yeşil) - Spike at 16:00
+                \addplot[color=alertred, linewidth=2.5pt] coordinates {
+                    (12,12) (13,15) (14,14.4) (15,75) (16,92.9) (17,25) (18,14)
+                };
+                \addlegendentry{CPU (\%)}
+
+                % Disk (Mor)
+                \addplot[color=graphpurple, linewidth=2.5pt] coordinates {(12,77.5) (14,77.5) (16,77.6) (18,77.5)};
+                \addlegendentry{Disk (\%)}
+
+                % Eşik Değeri %85 (Kesikli)
+                \addplot[color=alertred, dashed, linewidth=2pt] coordinates {(12,85) (18,85)};
+                \addlegendentry{Eşik Değeri (\%85)}
+
+                % Callout / Eşik Aşımı Kutusu
+                \node[draw=alertred, fill=alertred!10, rounded corners=3pt, font=\fontsize{10}{12}\selectfont\bfseries, align=center] at (axis cs: 16, 70) {
+                    \textcolor{alertred}{EŞİK AŞILDI!} \\ \texttt{alerts} Tablosuna Kayıt \\ (300 sn Cooldown)
+                };
+            \end{axis}
+        \end{tikzpicture}
+        \vspace{1.5em}
+
+        \fontsize{16}{19}\selectfont
+        \textbf{Açıklama:} Yük testinde Bellek \%89,5 (Load 3,06; 465 süreç), yoğun stres testinde CPU \%92,9, Bellek \%95,5 (Load 543,4; 9379 süreç) değerlerine ulaşarak \texttt{alerts} tablosuna kalıcı alarm üretilmiş ve 300 sn bekleme uygulanmıştır.
+    }
+
+
+    % ==================== 3. SÜTUN ====================
+    \column{0.33}
+
+    \block{6. DOĞRULAMA VE TEST BULGULARI}{
+        \fontsize{17}{20}\selectfont
+        \centering
+        \renewcommand{\arraystretch}{1.4}
+        \begin{tabular}{p{5.2cm} p{10cm} l}
+            \toprule
+            \rowcolor{kougreen!15}
+            \textbf{Test} & \textbf{Doğrulanan Davranış} & \textbf{Sonuç} \\
+            \midrule
+            Birim Testleri (\texttt{unittest}) & CPU hesabı, kB-byte, DB ve 300 sn cooldown & 4/4 Başarılı \\
+            Sözdizimi (\texttt{compileall}) & İki bileşendeki Python kaynak dosyaları & Başarılı \\
+            Gerçek Ölçüm (\texttt{--once}) & \texttt{/proc}, disk ve SQLite veri akışı & Başarılı \\
+            PySide6 Arayüz & \texttt{QT\_QPA\_PLATFORM=offscreen} başlatma & Başarılı \\
+            Servis Sürekliliği & \texttt{systemctl restart TBL217-record} testi & Başarılı \\
+            \bottomrule
+        \end{tabular}
+    }
+
+    \block{7. SONUÇ VE GELECEK ÇALIŞMALAR}{
+        \fontsize{18}{22}\selectfont
+        \begin{itemize}[leftmargin=*, itemsep=0.6em]
+            \item \textbf{✓ Kararlı ve Hafif Mimari:} Grafik oturumundan bağımsız, dış paket bağımlılığı olmayan Python kayıt servisi, SQLite WAL veri katmanı ve PySide6 arayüzü ile düşük maliyetli ve kilitlenmesiz bir izleme mimarisi geliştirilmiştir.
+            \item \textbf{✓ Güvenlik ve Süreklilik:} \texttt{systemd} güvenlik sıkılaştırmaları (\texttt{NoNewPrivileges}, \texttt{ProtectSystem=strict}), 300 sn uyarı bekleme politikası ve CSV dışa aktarımı uzun süreli kararlılık sağlamıştır.
+            \item \textbf{✓ Gelecek Çalışmalar:} Ağ trafiği izleme, süreç bazlı geçmiş kayıtları, uzaktan bildirim desteği ve arayüz-servis ortak eşik yapılandırması.
+        \end{itemize}
+    }
+
+    \block{KAYNAKLAR}{
+        \fontsize{14}{17}\selectfont
+        [1] Linux Kernel Documentation, ``The /proc Filesystem'', kernel.org. \\
+        [2] M. Kerrisk, ``proc(5) - process information pseudo-filesystem'', Linux man-pages. \\
+        [3] SQLite Documentation, ``Write-Ahead Logging (WAL)'', sqlite.org. \\
+        [4] Freedesktop.org, ``systemd.exec - Execution environment configuration''. \\
+        [5] Python Software Foundation, ``Python 3 Standard Library Reference''.
+    }
+
+\end{columns}
+
+% Alt Bilgi / Footer
+\node[above, font=\bfseries\fontsize{15}{18}\selectfont, text=white, fill=kounavy, inner sep=12pt, minimum width=0.96\textwidth] at ($(current page.south)+(0,2cm)$) {
+    \centering
+    KOCAELİ ÜNİVERSİTESİ TEKNOLOJİ FAKÜLTESİ • BİLİŞİM SİSTEMLERİ MÜHENDİSLİĞİ BÖLÜMÜ • TBL217 DÖNEM PROJESİ
+};
+
+\end{document}

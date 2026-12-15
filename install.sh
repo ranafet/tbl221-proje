@@ -1,7 +1,7 @@
 #!/bin/env bash
 set -euo pipefail
 
-# install.sh - installs TBL221 System Resources Monitor
+# install.sh - installs TBL217 System Resources Monitor
 # Copyright (C) 2026 Yiğit Cemal Öztürk, Murat Karatekin
 # See LICENSE for more details
 
